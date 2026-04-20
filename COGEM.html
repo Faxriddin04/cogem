@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+<title>COGEM — Level Devil</title>
+
+<!-- PWA Meta Tags -->
+<meta name="application-name" content="COGEM"/>
+<meta name="description" content="COGEM — 20 levelli aql va tezlik o'yini"/>
+<meta name="theme-color" content="#0a0a0f"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="COGEM"/>
+<meta name="msapplication-TileColor" content="#0a0a0f"/>
+
+<!-- PWA Icons (SVG inline as data URI) -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%230a0a0f'/%3E%3Ctext x='256' y='320' font-size='280' text-anchor='middle' fill='%232de8b0' font-family='monospace' font-weight='900'%3EC%3C/text%3E%3C/svg%3E"/>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%230a0a0f'/%3E%3Ctext x='256' y='320' font-size='280' text-anchor='middle' fill='%232de8b0' font-family='monospace' font-weight='900'%3EC%3C/text%3E%3C/svg%3E"/>
+
+<!-- PWA Manifest (inline) -->
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22COGEM%20%E2%80%94%20Level%20Devil%22%2C%22short_name%22%3A%22COGEM%22%2C%22description%22%3A%2220%20levelli%20aql%20va%20tezlik%20o%27yini%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230a0a0f%22%2C%22theme_color%22%3A%22%230a0a0f%22%2C%22orientation%22%3A%22portrait%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%2520viewBox%3D'0%25200%2520512%2520512'%253E%253Crect%2520width%3D'512'%2520height%3D'512'%2520rx%3D'80'%2520fill%3D'%25230a0a0f'%2F%253E%253Ctext%2520x%3D'256'%2520y%3D'320'%2520font-size%3D'280'%2520text-anchor%3D'middle'%2520fill%3D'%25232de8b0'%2520font-family%3D'monospace'%2520font-weight%3D'900'%253EC%253C%2Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D"/>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;
+  --surface:#12121a;
+  --border:#1e1e2e;
+  --c1:#ff3c6e;
+  --c2:#ff9f1c;
+  --c3:#2de8b0;
+  --c4:#7b61ff;
+  --c5:#00d4ff;
+  --text:#e8e8f0;
+  --muted:#5a5a7a;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:'Rajdhani',sans-serif;color:var(--text)}
+
+/* ===== CANVAS / GAME AREA ===== */
+#game-root{width:100vw;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+
+/* Animated background grid */
+#game-root::before{
+  content:'';position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(123,97,255,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(123,97,255,.05) 1px,transparent 1px);
+  background-size:40px 40px;
+  animation:gridShift 20s linear infinite;
+  pointer-events:none;
+}
+@keyframes gridShift{from{background-position:0 0}to{background-position:40px 40px}}
+
+/* ===== HUD ===== */
+#hud{
+  position:fixed;top:0;left:0;right:0;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 28px;
+  background:linear-gradient(180deg,rgba(10,10,15,.95) 0%,transparent 100%);
+  z-index:100;
+}
+.hud-logo{font-family:'Orbitron',monospace;font-size:22px;font-weight:900;letter-spacing:4px;
+  background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hud-level{font-size:13px;color:var(--muted);letter-spacing:2px}
+.hud-level span{color:var(--c5);font-weight:600;font-size:16px}
+#lives-wrap{display:flex;gap:6px}
+.life{width:14px;height:14px;background:var(--c1);border-radius:50%;transition:all .3s}
+.life.dead{background:var(--muted);transform:scale(.7)}
+#score-wrap{font-size:13px;color:var(--muted);text-align:right}
+#score-val{color:var(--c2);font-family:'Orbitron',monospace;font-size:18px;display:block}
+
+/* ===== SCREENS ===== */
+.screen{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  background:var(--bg);z-index:50;
+  animation:fadeIn .4s ease;
+}
+.screen.hidden{display:none}
+@keyframes fadeIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+
+/* Intro */
+#intro-logo{
+  font-family:'Orbitron',monospace;font-size:clamp(48px,10vw,100px);
+  font-weight:900;letter-spacing:8px;
+  background:linear-gradient(135deg,var(--c1) 0%,var(--c2) 33%,var(--c3) 66%,var(--c4) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:logoGlow 2s ease-in-out infinite alternate;
+  text-align:center;
+}
+@keyframes logoGlow{from{filter:drop-shadow(0 0 20px rgba(255,60,110,.5))}to{filter:drop-shadow(0 0 40px rgba(45,232,176,.7))}}
+.tagline{font-size:16px;color:var(--muted);letter-spacing:6px;margin:12px 0 48px;text-transform:uppercase}
+
+.btn-main{
+  padding:16px 48px;font-family:'Orbitron',monospace;font-size:14px;
+  letter-spacing:3px;font-weight:700;
+  background:transparent;color:var(--c3);
+  border:2px solid var(--c3);border-radius:4px;
+  cursor:pointer;position:relative;overflow:hidden;
+  transition:color .3s,box-shadow .3s;
+}
+.btn-main::before{content:'';position:absolute;inset:0;background:var(--c3);transform:scaleX(0);transform-origin:left;transition:transform .3s;z-index:-1}
+.btn-main:hover::before{transform:scaleX(1)}
+.btn-main:hover{color:#0a0a0f;box-shadow:0 0 30px rgba(45,232,176,.5)}
+
+/* Level card */
+#level-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:40px 50px;max-width:520px;width:90%;
+  text-align:center;position:relative;overflow:hidden;
+}
+#level-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3),var(--c4),var(--c5));
+}
+#level-num{
+  font-family:'Orbitron',monospace;font-size:11px;letter-spacing:4px;
+  color:var(--muted);margin-bottom:8px;
+}
+#level-name{
+  font-family:'Orbitron',monospace;font-size:clamp(20px,4vw,28px);
+  font-weight:700;color:var(--text);margin-bottom:16px;
+}
+#level-desc{font-size:15px;color:var(--muted);line-height:1.7;margin-bottom:32px}
+.btn-start{
+  padding:14px 40px;font-family:'Orbitron',monospace;font-size:12px;
+  letter-spacing:3px;background:var(--c4);color:#fff;border:none;
+  border-radius:4px;cursor:pointer;transition:all .2s;
+}
+.btn-start:hover{background:var(--c1);transform:translateY(-2px);box-shadow:0 8px 24px rgba(255,60,110,.4)}
+
+/* Win / Fail overlays */
+#win-screen{background:radial-gradient(ellipse at center,rgba(45,232,176,.15) 0%,var(--bg) 70%)}
+#fail-screen{background:radial-gradient(ellipse at center,rgba(255,60,110,.12) 0%,var(--bg) 70%)}
+.result-icon{font-size:80px;margin-bottom:16px;animation:bounceIn .5s ease}
+@keyframes bounceIn{0%{transform:scale(0)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+.result-title{font-family:'Orbitron',monospace;font-size:32px;font-weight:900;margin-bottom:8px}
+.result-sub{font-size:15px;color:var(--muted);margin-bottom:32px}
+.btn-row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+
+/* ===== GAME CANVAS AREA ===== */
+#game-area{
+  width:100%;max-width:700px;
+  display:flex;flex-direction:column;align-items:center;gap:20px;
+  padding:80px 20px 20px;
+}
+#task-box{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:16px 24px;width:100%;max-width:620px;
+  display:flex;align-items:center;gap:16px;
+}
+.task-icon{font-size:24px}
+.task-text{font-size:15px;color:var(--muted);flex:1}
+.task-text strong{color:var(--text)}
+#timer-bar-wrap{width:100%;max-width:620px;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+#timer-bar{height:100%;background:linear-gradient(90deg,var(--c3),var(--c2));border-radius:2px;transition:width .1s linear,background .5s}
+#main-canvas{border-radius:12px;display:block;max-width:100%}
+#input-row{display:flex;gap:12px;width:100%;max-width:620px;justify-content:center;flex-wrap:wrap}
+#text-input{
+  flex:1;max-width:300px;padding:12px 16px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;color:var(--text);font-family:'Rajdhani',sans-serif;
+  font-size:16px;outline:none;transition:border-color .2s;
+}
+#text-input:focus{border-color:var(--c4)}
+.btn-action{
+  padding:12px 28px;font-family:'Orbitron',monospace;font-size:11px;letter-spacing:2px;
+  background:var(--c4);color:#fff;border:none;border-radius:8px;
+  cursor:pointer;transition:all .2s;
+}
+.btn-action:hover{background:var(--c1);box-shadow:0 4px 20px rgba(255,60,110,.4)}
+.btn-action.secondary{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.btn-action.secondary:hover{border-color:var(--c3);color:var(--c3);background:transparent;box-shadow:none}
+
+/* Canvas game elements */
+canvas{cursor:crosshair}
+
+/* Progress dots */
+#progress{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:620px;width:100%}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--border);transition:all .3s}
+.dot.done{background:var(--c3)}
+.dot.current{background:var(--c2);box-shadow:0 0 8px var(--c2);animation:pulse2 1s ease infinite alternate}
+@keyframes pulse2{from{transform:scale(1)}to{transform:scale(1.4)}}
+
+/* PWA Install Banner */
+#pwa-banner{
+  position:fixed;bottom:0;left:0;right:0;
+  background:linear-gradient(135deg,#12121a,#1a1a2e);
+  border-top:1px solid rgba(45,232,176,.3);
+  padding:14px 20px;display:flex;align-items:center;gap:14px;
+  z-index:999;transform:translateY(110%);
+  transition:transform .5s cubic-bezier(.16,1,.3,1);
+  box-shadow:0 -8px 32px rgba(0,0,0,.6);
+}
+#pwa-banner.show{transform:translateY(0)}
+.pwa-icon{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#2de8b0,#7b61ff);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;}
+.pwa-info{flex:1;min-width:0}
+.pwa-title{font-family:'Orbitron',monospace;font-size:13px;color:#e8e8f0;font-weight:700;letter-spacing:1px}
+.pwa-sub{font-size:11px;color:#5a5a7a;margin-top:3px}
+#pwa-btn-install{padding:10px 16px;font-family:'Orbitron',monospace;font-size:10px;letter-spacing:1px;background:#2de8b0;color:#0a0a0f;border:none;border-radius:8px;cursor:pointer;font-weight:700;white-space:nowrap;flex-shrink:0;transition:transform .15s,box-shadow .15s;}
+#pwa-btn-install:hover{transform:scale(1.05);box-shadow:0 4px 16px rgba(45,232,176,.4)}
+#pwa-btn-close{background:none;border:none;color:#5a5a7a;font-size:22px;cursor:pointer;padding:4px;flex-shrink:0;line-height:1;transition:color .2s}
+#pwa-btn-close:hover{color:#e8e8f0}
+#ios-hint{position:fixed;bottom:0;left:0;right:0;background:#12121a;border-top:1px solid rgba(45,232,176,.3);padding:18px 24px;text-align:center;z-index:999;display:none;box-shadow:0 -8px 32px rgba(0,0,0,.6);}
+#ios-hint p{font-size:14px;color:#e8e8f0;line-height:1.8}#ios-hint span{color:#2de8b0;font-weight:700}
+#ios-hint button{margin-top:10px;padding:8px 22px;background:none;border:1px solid #2e2e4e;color:#5a5a7a;border-radius:8px;cursor:pointer;font-family:'Rajdhani',sans-serif;font-size:13px}
+#pwa-toast{position:fixed;top:80px;left:50%;transform:translateX(-50%) translateY(-16px);background:#2de8b0;color:#0a0a0f;font-family:'Orbitron',monospace;font-size:11px;font-weight:700;padding:10px 24px;border-radius:99px;opacity:0;transition:all .35s;pointer-events:none;z-index:1000;white-space:nowrap;letter-spacing:1px;}
+#pwa-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-logo">COGEM</div>
+  <div class="hud-level">LEVEL <span id="hud-lvl">1</span> / 20</div>
+  <div id="lives-wrap"></div>
+  <div id="score-wrap"><span style="font-size:11px;letter-spacing:2px">SCORE</span><span id="score-val">0</span></div>
+</div>
+
+<!-- SCREENS -->
+<!-- Intro -->
+<div class="screen" id="intro-screen">
+  <div id="intro-logo">COGEM</div>
+  <div class="tagline">Level Devil — 20 Ta Sinov</div>
+  <button class="btn-main" onclick="startGame()">O'YINNI BOSHLASH</button>
+  <div style="margin-top:24px;font-size:13px;color:var(--muted)">Har bir levelda yangi mexanika · 3 ta hayot</div>
+</div>
+
+<!-- Level intro card -->
+<div class="screen hidden" id="level-screen">
+  <div id="level-card">
+    <div id="level-num">LEVEL 01</div>
+    <div id="level-name">Loading...</div>
+    <div id="level-desc">...</div>
+    <div id="progress" style="margin-bottom:28px"></div>
+    <button class="btn-start" onclick="startLevel()">BOSHLASH →</button>
+  </div>
+</div>
+
+<!-- Game area -->
+<div class="screen hidden" id="game-screen">
+  <div id="game-area">
+    <div id="task-box">
+      <div class="task-icon" id="task-icon">🎯</div>
+      <div class="task-text" id="task-text">Topshiriq...</div>
+    </div>
+    <div id="timer-bar-wrap"><div id="timer-bar"></div></div>
+    <canvas id="main-canvas" width="620" height="360"></canvas>
+    <div id="input-row"></div>
+  </div>
+</div>
+
+<!-- Win -->
+<div class="screen hidden" id="win-screen">
+  <div class="result-icon">⚡</div>
+  <div class="result-title" style="color:var(--c3)">LEVEL O'TILDI!</div>
+  <div class="result-sub" id="win-sub">Ajoyib!</div>
+  <div class="btn-row">
+    <button class="btn-action" onclick="nextLevel()">KEYINGI LEVEL →</button>
+  </div>
+</div>
+
+<!-- Fail -->
+<div class="screen hidden" id="fail-screen">
+  <div class="result-icon">💥</div>
+  <div class="result-title" style="color:var(--c1)">XATO!</div>
+  <div class="result-sub" id="fail-sub">Qayta urinib ko'r</div>
+  <div class="btn-row">
+    <button class="btn-action" onclick="retryLevel()">QAYTA URINISH</button>
+    <button class="btn-action secondary" onclick="showIntro()">ASOSIY MENU</button>
+  </div>
+</div>
+
+<!-- Game Over -->
+<div class="screen hidden" id="gameover-screen">
+  <div class="result-icon">☠️</div>
+  <div class="result-title" style="color:var(--c1)">GAME OVER</div>
+  <div class="result-sub">Hayotlar tugadi. Jami ball: <span id="final-score" style="color:var(--c2)">0</span></div>
+  <div class="btn-row">
+    <button class="btn-action" onclick="resetGame()">QAYTADAN BOSHLASH</button>
+  </div>
+</div>
+
+<!-- Final Win -->
+<div class="screen hidden" id="victory-screen">
+  <div class="result-icon">🏆</div>
+  <div class="result-title" style="background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">COGEM ZABT ETILDI!</div>
+  <div class="result-sub">Barcha 20 level o'tildi! Jami: <span id="victory-score" style="color:var(--c2)">0</span></div>
+  <div class="btn-row"><button class="btn-action" onclick="resetGame()">YANA O'YNASH</button></div>
+</div>
+
+<!-- PWA Install Banner (Android) -->
+<div id="pwa-banner">
+  <div class="pwa-icon">🎮</div>
+  <div class="pwa-info">
+    <div class="pwa-title">COGEM</div>
+    <div class="pwa-sub">Telefoningizga o'rnatib oling!</div>
+  </div>
+  <button id="pwa-btn-install" onclick="pwaMdInstall()">O'RNATISH</button>
+  <button id="pwa-btn-close" onclick="pwaDismiss()" aria-label="Yopish">×</button>
+</div>
+
+<!-- iOS Install Hint -->
+<div id="ios-hint">
+  <p>📲 COGEM ni o'rnatish uchun:<br>
+  Safari pastidagi <span>↑ Ulashish</span> tugmasini bosing,<br>
+  so'ng <span>"Asosiy ekranga qo'shish"</span> ni tanlang.</p>
+  <button onclick="document.getElementById('ios-hint').style.display='none'">Tushundim ✓</button>
+</div>
+
+<!-- Toast -->
+<div id="pwa-toast"></div>
+
+<script>
+// ===================== STATE =====================
+let currentLevel=1, lives=3, score=0, timerInterval=null, timerSecs=0, maxSecs=30;
+let levelData=null, gameActive=false, canvasClick=null, keyHandler=null;
+const canvas=document.getElementById('main-canvas');
+const ctx=canvas.getContext('2d');
+
+// ===================== LEVELS CONFIG =====================
+const LEVELS=[
+  {
+    id:1,name:"RANGNI TOP",
+    desc:"Ekranda 4 ta kvadrat chiqadi. Ko'rsatilgan rang nomiga mos kvadratni bosing!",
+    icon:"🎨",time:20,
+    init:levelColorMatch
+  },
+  {
+    id:2,name:"SONNI HISOBLANG",
+    desc:"Ekranda tez-tez o'tayotgan sonlar bor. Ularning yig'indisini hisoblang va yozing!",
+    icon:"🔢",time:25,
+    init:levelCountSum
+  },
+  {
+    id:3,name:"PATTERN DAVOM ET",
+    desc:"Ko'rsatilgan sonlar qatorini tahlil qil va keyingi sonni yoz.",
+    icon:"📐",time:20,
+    init:levelPattern
+  },
+  {
+    id:4,name:"PUFAKNI YOQ",
+    desc:"30 soniyada iloji boricha ko'proq ko'k pufakni bosing. Qizillardan saqlaning!",
+    icon:"💥",time:30,
+    init:levelBubbles
+  },
+  {
+    id:5,name:"OG'MA HARFLAR",
+    desc:"Aralashtirилган harflarni to'g'ri so'zga yig'ing va yozing.",
+    icon:"🔤",time:25,
+    init:levelAnagram
+  },
+  {
+    id:6,name:"XOTIRA MATRITSA",
+    desc:"3 soniya davomida kataklar yonadi. So'ng ularni to'g'ri tartibda bosing!",
+    icon:"🧠",time:20,
+    init:levelMemory
+  },
+  {
+    id:7,name:"MATEMATIK ZANJIR",
+    desc:"Har 3 soniyada yangi misol chiqadi. To'g'ri javobni tez yozing!",
+    icon:"➕",time:30,
+    init:levelMathChain
+  },
+  {
+    id:8,name:"TEZLIK SINOVHI",
+    desc:"Ko'rsatilgan tugmalarni ketma-ket bosing! Vaqt juda kam.",
+    icon:"⚡",time:15,
+    init:levelKeySequence
+  },
+  {
+    id:9,name:"RANG NOMI ADASHMANG",
+    desc:"So'z bir rangda yozilgan, lekin boshqa rang nomini anglatadi. TO'G'RI rangni bosing!",
+    icon:"🌈",time:20,
+    init:levelStroop
+  },
+  {
+    id:10,name:"NISHONGA UR",
+    desc:"Harakatlanuvchi nishonni 5 marta to'g'ri bosing. Tez harakat qiladi!",
+    icon:"🎯",time:25,
+    init:levelMovingTarget
+  },
+  {
+    id:11,name:"JUFT TOPISH",
+    desc:"16 ta yopiq karta bor. Juftlarini topib oching. Xotira va tezlik kerak!",
+    icon:"🃏",time:40,
+    init:levelMemoryCards
+  },
+  {
+    id:12,name:"MATN FILTRI",
+    desc:"Berilgan matnda nechta 'A' harfi borligini saning va yozing.",
+    icon:"📝",time:20,
+    init:levelCountLetter
+  },
+  {
+    id:13,name:"LABIRINT",
+    desc:"Kalit bilan labirint orqali chiqishga yeting! WASD yoki strelkalar.",
+    icon:"🗺️",time:35,
+    init:levelMaze
+  },
+  {
+    id:14,name:"TENGLAMA",
+    desc:"Ko'rsatilgan tenglama noma'lumini toping va yozing.",
+    icon:"📊",time:20,
+    init:levelEquation
+  },
+  {
+    id:15,name:"TUSHUVCHI HARF",
+    desc:"Pastga tushayotgan harflarni ushlab turing — to'g'ri harfni bosing, noto'g'rilardan saqlaning!",
+    icon:"⬇️",time:30,
+    init:levelFallingLetters
+  },
+  {
+    id:16,name:"KVADRAT RAQAMI",
+    desc:"Berilgan sonning kvadrat ildizini toping va yozing.",
+    icon:"√",time:18,
+    init:levelSqrt
+  },
+  {
+    id:17,name:"RANG ARALASHTIRISH",
+    desc:"Ikki rangni aralashtirilsa qaysi rang hosil bo'ladi? To'g'ri javobni tanlang.",
+    icon:"🎨",time:15,
+    init:levelColorMix
+  },
+  {
+    id:18,name:"SONLAR ORASIDA",
+    desc:"Ko'rsatilgan ikkita son orasidagi tub sonlarni toping va ularni vergul bilan yozing.",
+    icon:"🔍",time:30,
+    init:levelPrimes
+  },
+  {
+    id:19,name:"SILUET TANI",
+    desc:"Ko'rsatilgan geometrik shaklning maydonini hisoblang.",
+    icon:"📐",time:20,
+    init:levelGeometry
+  },
+  {
+    id:20,name:"OXIRGI BOSS",
+    desc:"Barcha bilimingizni qo'llang! Aralash savol — matematik, mantiq va tezlik sinovhi.",
+    icon:"👾",time:40,
+    init:levelBoss
+  }
+];
+
+// ===================== SCREENS =====================
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden')}
+function showIntro(){clearGame();show('intro-screen')}
+
+function startGame(){
+  currentLevel=1;lives=3;score=0;
+  updateHUD();show('level-screen');showLevelCard();
+}
+function resetGame(){startGame()}
+
+function showLevelCard(){
+  const L=LEVELS[currentLevel-1];
+  document.getElementById('hud-lvl').textContent=currentLevel;
+  document.getElementById('level-num').textContent=`LEVEL ${String(currentLevel).padStart(2,'0')}`;
+  document.getElementById('level-name').textContent=L.name;
+  document.getElementById('level-desc').textContent=L.desc;
+  // progress dots
+  const p=document.getElementById('progress');
+  p.innerHTML='';
+  for(let i=1;i<=20;i++){
+    const d=document.createElement('div');
+    d.className='dot'+(i<currentLevel?' done':i===currentLevel?' current':'');
+    p.appendChild(d);
+  }
+  show('level-screen');
+}
+
+function startLevel(){
+  clearGame();
+  show('game-screen');
+  const L=LEVELS[currentLevel-1];
+  document.getElementById('task-icon').textContent=L.icon;
+  document.getElementById('task-text').innerHTML=`<strong>${L.name}:</strong> ${L.desc}`;
+  document.getElementById('input-row').innerHTML='';
+  // timer
+  maxSecs=L.time;timerSecs=L.time;
+  updateTimer();
+  timerInterval=setInterval(()=>{
+    timerSecs--;updateTimer();
+    if(timerSecs<=0){clearTimer();failLevel("Vaqt tugadi!")}
+  },1000);
+  // init level logic
+  ctx.clearRect(0,0,620,360);
+  L.init();
+}
+
+function updateTimer(){
+  const pct=(timerSecs/maxSecs)*100;
+  const bar=document.getElementById('timer-bar');
+  bar.style.width=pct+'%';
+  bar.style.background=pct>50?'linear-gradient(90deg,#2de8b0,#ff9f1c)':
+    pct>25?'linear-gradient(90deg,#ff9f1c,#ff3c6e)':'#ff3c6e';
+}
+
+function clearTimer(){clearInterval(timerInterval);timerInterval=null}
+function clearGame(){
+  clearTimer();gameActive=false;
+  if(keyHandler){document.removeEventListener('keydown',keyHandler);keyHandler=null}
+  canvas.onclick=null;canvasClick=null;
+  ctx.clearRect(0,0,620,360);
+}
+
+function winLevel(msg){
+  clearGame();
+  const bonus=Math.ceil(timerSecs*10);
+  score+=100+bonus;
+  updateHUD();
+  document.getElementById('win-sub').textContent=`+${100+bonus} ball · Vaqt bonusi: +${bonus} · Jami: ${score}`;
+  if(currentLevel>=20){document.getElementById('victory-score').textContent=score;show('victory-screen')}
+  else show('win-screen');
+}
+function nextLevel(){currentLevel++;showLevelCard()}
+
+function failLevel(reason){
+  clearGame();lives--;updateHUD();
+  document.getElementById('fail-sub').textContent=reason+' · Qolgan hayotlar: '+lives;
+  if(lives<=0){document.getElementById('final-score').textContent=score;show('gameover-screen')}
+  else show('fail-screen');
+}
+function retryLevel(){show('level-screen');showLevelCard()}
+
+function updateHUD(){
+  document.getElementById('hud-lvl').textContent=currentLevel;
+  document.getElementById('score-val').textContent=score;
+  const lw=document.getElementById('lives-wrap');
+  lw.innerHTML='';
+  for(let i=0;i<3;i++){const d=document.createElement('div');d.className='life'+(i>=lives?' dead':'');lw.appendChild(d)}
+}
+
+// ============================================================
+// LEVEL IMPLEMENTATIONS
+// ============================================================
+
+// LEVEL 1: Color match
+function levelColorMatch(){
+  const colors=[
+    {name:'QIZIL',hex:'#ff3c6e'},{name:'KO\'K',hex:'#00d4ff'},
+    {name:'YASHIL',hex:'#2de8b0'},{name:'SARIQ',hex:'#ff9f1c'}
+  ];
+  const shuffled=[...colors].sort(()=>Math.random()-.5);
+  const target=shuffled[Math.floor(Math.random()*4)];
+  document.getElementById('task-text').innerHTML=`<strong>Ko'rsatma:</strong> <span style="color:${target.hex};font-size:20px;font-weight:700">${target.name}</span> rangdagi kvadratni bosing!`;
+  const W=620,H=360,pad=40,bw=120,bh=120;
+  shuffled.forEach((c,i)=>{
+    const col=i%2,row=Math.floor(i/2);
+    const x=pad+(col*(W-pad*2-bw*2)/1)+col*bw+50;
+    const y=pad+row*(H-pad*2-bh)/1+row*60+20;
+    ctx.fillStyle=c.hex;
+    ctx.beginPath();ctx.roundRect(x,y,bw,bh,12);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.15)';
+    ctx.font='bold 13px Orbitron';ctx.textAlign='center';
+    ctx.fillText(c.name,x+bw/2,y+bh/2+5);
+  });
+  canvas.onclick=(e)=>{
+    const r=canvas.getBoundingClientRect();
+    const mx=(e.clientX-r.left)*(620/r.width);
+    const my=(e.clientY-r.top)*(360/r.height);
+    shuffled.forEach((c,i)=>{
+      const col=i%2,row=Math.floor(i/2);
+      const x=pad+(col*(W-pad*2-bw*2)/1)+col*bw+50;
+      const y=pad+row*(H-pad*2-bh)/1+row*60+20;
+      if(mx>=x&&mx<=x+bw&&my>=y&&my<=y+bh){
+        if(c.name===target.name)winLevel("To'g'ri rang tanlandi!");
+        else failLevel("Noto'g'ri rang!");
+      }
+    });
+  };
+}
+
+// LEVEL 2: Count sum
+function levelCountSum(){
+  let nums=[],shown=0,sum=0;
+  const count=6+Math.floor(Math.random()*4);
+  for(let i=0;i<count;i++)nums.push(Math.floor(Math.random()*9)+1);
+  sum=nums.reduce((a,b)=>a+b,0);
+  console.log(sum);
+  let inp=makeTextInput('Yig\'indini yozing...','Tekshir',(val)=>{
+    if(parseInt(val)===sum)winLevel(`To'g'ri! Yig'indi: ${sum}`);
+    else failLevel(`Noto'g'ri. To'g'ri javob: ${sum}`);
+  });
+  // animate numbers
+  function showNext(){
+    if(shown>=nums.length){
+      drawText('Hammasi ko\'rsatildi. Yig\'indini hisoblang!',310,200,'#2de8b0',24);
+      return;
+    }
+    ctx.clearRect(0,0,620,360);
+    drawText('HISOBLANG:',310,130,'#5a5a7a',18);
+    ctx.font='bold 80px Orbitron';ctx.fillStyle='#ff9f1c';ctx.textAlign='center';
+    ctx.fillText(nums[shown],310,220);
+    ctx.font='14px Rajdhani';ctx.fillStyle='#5a5a7a';
+    ctx.fillText(`${shown+1} / ${nums.length}`,310,280);
+    shown++;setTimeout(showNext,1100);
+  }
+  showNext();
+}
+
+// LEVEL 3: Pattern
+function levelPattern(){
+  const patterns=[
+    {seq:[2,4,6,8,10],ans:12,rule:'(+2)'},{seq:[1,3,9,27,81],ans:243,rule:'(×3)'},
+    {seq:[1,1,2,3,5,8],ans:13,rule:'(Fibonachi)'},{seq:[100,90,81,73,66],ans:60,rule:'(-10,-9,-8...)'},
+    {seq:[2,6,12,20,30],ans:42,rule:'(+4,+6,+8...)'},{seq:[1,4,9,16,25],ans:36,rule:'(n²)'},
+  ];
+  const p=patterns[Math.floor(Math.random()*patterns.length)];
+  ctx.clearRect(0,0,620,360);
+  drawText('Qatorni davom ettir:',310,100,'#5a5a7a',16);
+  ctx.font='bold 28px Orbitron';ctx.fillStyle='#e8e8f0';ctx.textAlign='center';
+  ctx.fillText(p.seq.join(' , ')+' , ?',310,200);
+  drawText('Qoidani toping '+p.rule,310,260,'#5a5a7a',14);
+  makeTextInput('Keyingi sonni yozing...','Tekshir',(val)=>{
+    if(parseInt(val)===p.ans)winLevel(`Aqlli! Javob: ${p.ans}`);
+    else failLevel(`Noto'g'ri. To'g'ri javob: ${p.ans}`);
+  });
+}
+
+// LEVEL 4: Bubbles
+function levelBubbles(){
+  let hits=0,needed=15,misses=0,maxMisses=3;
+  let bubbles=[];let animId;
+  class Bubble{
+    constructor(){
+      this.r=18+Math.random()*18;
+      this.x=this.r+Math.random()*(620-this.r*2);
+      this.y=360+this.r;
+      this.speed=1.5+Math.random()*2;
+      this.good=Math.random()>.3;
+      this.color=this.good?'#00d4ff':'#ff3c6e';
+    }
+    update(){this.y-=this.speed}
+    draw(){
+      ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+      ctx.fillStyle=this.color+'44';ctx.fill();
+      ctx.strokeStyle=this.color;ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle='#fff';ctx.font=`${this.r*.7}px Rajdhani`;ctx.textAlign='center';
+      ctx.fillText(this.good?'●':'✕',this.x,this.y+5);
+    }
+  }
+  function update(){
+    ctx.clearRect(0,0,620,360);
+    if(Math.random()<.04)bubbles.push(new Bubble());
+    bubbles=bubbles.filter(b=>{b.update();b.draw();return b.y>-50});
+    drawText(`KO'K: ${hits}/${needed}  ✕MISS: ${misses}/${maxMisses}`,310,24,'#5a5a7a',13);
+    animId=requestAnimationFrame(update);
+  }
+  update();
+  canvas.onclick=(e)=>{
+    const r=canvas.getBoundingClientRect();
+    const mx=(e.clientX-r.left)*(620/r.width);
+    const my=(e.clientY-r.top)*(360/r.height);
+    for(let i=bubbles.length-1;i>=0;i--){
+      const b=bubbles[i];
+      if(Math.hypot(mx-b.x,my-b.y)<b.r){
+        if(b.good){hits++;bubbles.splice(i,1);if(hits>=needed){cancelAnimationFrame(animId);canvas.onclick=null;winLevel("Barcha pufaklar yoqildi!")}}
+        else{misses++;bubbles.splice(i,1);if(misses>=maxMisses){cancelAnimationFrame(animId);canvas.onclick=null;failLevel("Ko'p qizil pufak bosdingiz!")}}
+        break;
+      }
+    }
+  };
+  const origClear=clearGame;
+  // store animId to cancel
+  const prevKey=keyHandler;
+  keyHandler=()=>{cancelAnimationFrame(animId)};
+}
+
+// LEVEL 5: Anagram
+function levelAnagram(){
+  const words=[
+    {w:'KOMPYUTER',hint:'Elektron qurilma'},
+    {w:'DASTURLASH',hint:'Kod yozish san\'ati'},
+    {w:'MATEMATIKA',hint:'Fanlar malikasi'},
+    {w:'LABORATORIYA',hint:'Tajriba o\'tkaziladigan joy'},
+    {w:'ALGORITM',hint:'Muammo yechish yo\'li'},
+  ];
+  const chosen=words[Math.floor(Math.random()*words.length)];
+  const scrambled=chosen.w.split('').sort(()=>Math.random()-.5).join(' ');
+  console.log(chosen.w);
+  ctx.clearRect(0,0,620,360);
+  drawText('Harflarni tartibga sol:',310,90,'#5a5a7a',16);
+  ctx.font='bold 36px Orbitron';ctx.fillStyle='#ff9f1c';ctx.textAlign='center';
+  ctx.fillText(scrambled,310,180);
+  drawText('Maslahat: '+chosen.hint,310,240,'#7b61ff',14);
+  makeTextInput("To'g'ri so'zni yozing...",'Tekshir',(val)=>{
+    if(val.toUpperCase()===chosen.w)winLevel(`Barakalla! So'z: ${chosen.w}`);
+    else failLevel(`Noto'g'ri. To'g'ri so'z: ${chosen.w}`);
+  });
+}
+
+// LEVEL 6: Memory grid
+function levelMemory(){
+  const SIZE=4,CELLS=SIZE*SIZE;
+  const cellW=70,cellH=70,offX=150,offY=40,gap=12;
+  let lit=[];const litCount=5+Math.floor(Math.random()*3);
+  let phase='show',clicked=[],correct=false;
+  while(lit.length<litCount){const n=Math.floor(Math.random()*CELLS);if(!lit.includes(n))lit.push(n)}
+  function draw(reveal){
+    ctx.clearRect(0,0,620,360);
+    for(let i=0;i<CELLS;i++){
+      const col=i%SIZE,row=Math.floor(i/SIZE);
+      const x=offX+col*(cellW+gap),y=offY+row*(cellH+gap);
+      const isLit=lit.includes(i);
+      const isClicked=clicked.includes(i);
+      ctx.fillStyle=reveal&&isLit?'#2de8b0':isClicked?'#7b61ff':'#1e1e2e';
+      ctx.beginPath();ctx.roundRect(x,y,cellW,cellH,8);ctx.fill();
+      ctx.strokeStyle=reveal&&isLit?'#2de8b0':isClicked?'#7b61ff':'#2e2e4e';ctx.lineWidth=2;ctx.stroke();
+    }
+    drawText(phase==='show'?'YODLAB OL!':phase==='recall'?`Bosing: ${clicked.length}/${litCount}`:'',310,330,'#5a5a7a',14);
+  }
+  draw(true);
+  setTimeout(()=>{phase='recall';draw(false);
+    canvas.onclick=(e)=>{
+      const r=canvas.getBoundingClientRect();
+      const mx=(e.clientX-r.left)*(620/r.width);
+      const my=(e.clientY-r.top)*(360/r.height);
+      for(let i=0;i<CELLS;i++){
+        const col=i%SIZE,row=Math.floor(i/SIZE);
+        const x=offX+col*(cellW+gap),y=offY+row*(cellH+gap);
+        if(mx>=x&&mx<=x+cellW&&my>=y&&my<=y+cellH&&!clicked.includes(i)){
+          clicked.push(i);draw(false);
+          if(clicked.length===litCount){
+            canvas.onclick=null;
+            const allOk=lit.every(n=>clicked.includes(n));
+            allOk?winLevel("Xotirangiz zo'r!"):failLevel("Noto'g'ri katak(lar) tanlandi!");
+          }
+        }
+      }
+    };
+  },3000);
+}
+
+// LEVEL 7: Math chain
+function levelMathChain(){
+  let streak=0,needed=5;
+  function newQ(){
+    const ops=['+','-','×'];const op=ops[Math.floor(Math.random()*ops.length)];
+    let a=Math.floor(Math.random()*20)+1,b=Math.floor(Math.random()*10)+1,ans;
+    if(op==='+')ans=a+b;else if(op==='-'){if(a<b)[a,b]=[b,a];ans=a-b;}else ans=a*b;
+    ctx.clearRect(0,0,620,360);
+    drawText(`Misol ${streak+1}/${needed}`,310,80,'#5a5a7a',14);
+    ctx.font='bold 64px Orbitron';ctx.fillStyle='#7b61ff';ctx.textAlign='center';
+    ctx.fillText(`${a} ${op} ${b} = ?`,310,210);
+    const row=document.getElementById('input-row');row.innerHTML='';
+    makeTextInput('Javob...','OK',(val)=>{
+      if(parseInt(val)===ans){streak++;if(streak>=needed)winLevel(`${needed} ta misol to'g'ri!`);else newQ();}
+      else failLevel(`Noto'g'ri! To'g'ri javob: ${ans}`);
+    });
+  }
+  newQ();
+}
+
+// LEVEL 8: Key sequence
+function levelKeySequence(){
+  const KEYS=['A','S','D','F','J','K','L'];
+  const seq=Array.from({length:6},()=>KEYS[Math.floor(Math.random()*KEYS.length)]);
+  let idx=0;
+  function draw(){
+    ctx.clearRect(0,0,620,360);
+    drawText('Ketma-ketlikni bosing:',310,80,'#5a5a7a',16);
+    seq.forEach((k,i)=>{
+      const x=80+i*75,y=150,w=60,h=60;
+      ctx.fillStyle=i<idx?'#2de8b044':i===idx?'#ff9f1c44':'#1e1e2e';
+      ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();
+      ctx.strokeStyle=i<idx?'#2de8b0':i===idx?'#ff9f1c':'#2e2e4e';ctx.lineWidth=2;ctx.stroke();
+      ctx.font='bold 24px Orbitron';ctx.fillStyle=i<idx?'#2de8b0':i===idx?'#ff9f1c':'#5a5a7a';
+      ctx.textAlign='center';ctx.fillText(k,x+30,y+38);
+    });
+    drawText(idx>=seq.length?'✓ Tugallandi!':'Klaviatura yoki ekrandagi tugmalarni bosing',310,260,'#5a5a7a',13);
+  }
+  draw();
+  // clickable buttons on canvas
+  canvas.onclick=(e)=>{
+    const r=canvas.getBoundingClientRect();
+    const mx=(e.clientX-r.left)*(620/r.width);
+    const my=(e.clientY-r.top)*(360/r.height);
+    seq.forEach((k,i)=>{
+      const x=80+i*75,y=150,w=60,h=60;
+      if(mx>=x&&mx<=x+w&&my>=y&&my<=y+h&&i===idx){
+        idx++;draw();if(idx>=seq.length){canvas.onclick=null;document.removeEventListener('keydown',keyHandler);winLevel("Ketma-ketlik to'g'ri!")}
+      } else if(mx>=x&&mx<=x+w&&my>=y&&my<=y+h&&i!==idx){
+        failLevel("Noto'g'ri tartib!");
+      }
+    });
+  };
+  keyHandler=(e)=>{
+    const k=e.key.toUpperCase();
+    if(k===seq[idx]){idx++;draw();if(idx>=seq.length){canvas.onclick=null;document.removeEventListener('keydown',keyHandler);keyHandler=null;winLevel("Ketma-ketlik to'g'ri!")}}
+    else{document.removeEventListener('keydown',keyHandler);keyHandler=null;canvas.onclick=null;failLevel(`Noto'g'ri tugma! Kerak edi: ${seq[idx]}`)}
+  };
+  document.addEventListener('keydown',keyHandler);
+}
+
+// LEVEL 9: Stroop
+function levelStroop(){
+  const colorList=[{name:'QIZIL',hex:'#ff3c6e'},{name:'KO\'K',hex:'#00d4ff'},{name:'YASHIL',hex:'#2de8b0'},{name:'SARIQ',hex:'#ff9f1c'}];
+  const word=colorList[Math.floor(Math.random()*4)];
+  let inkC=colorList[Math.floor(Math.random()*4)];
+  while(inkC.name===word.name)inkC=colorList[Math.floor(Math.random()*4)];
+  ctx.clearRect(0,0,620,360);
+  drawText('SO\'ZNI EMAS, RANGNI TANLANG!',310,80,'#5a5a7a',14);
+  ctx.font='bold 72px Orbitron';ctx.fillStyle=inkC.hex;ctx.textAlign='center';
+  ctx.fillText(word.name,310,210);
+  const btnW=110,btnH=50,gap2=14;
+  const totalW=colorList.length*(btnW+gap2)-gap2;
+  const sx=(620-totalW)/2;
+  colorList.forEach((c,i)=>{
+    const bx=sx+i*(btnW+gap2),by=270;
+    ctx.fillStyle=c.hex+'33';ctx.beginPath();ctx.roundRect(bx,by,btnW,btnH,8);ctx.fill();
+    ctx.strokeStyle=c.hex;ctx.lineWidth=2;ctx.stroke();
+    ctx.font='bold 13px Orbitron';ctx.fillStyle=c.hex;ctx.textAlign='center';
+    ctx.fillText(c.name,bx+btnW/2,by+30);
+  });
+  canvas.onclick=(e)=>{
+    const r=canvas.getBoundingClientRect();
+    const mx=(e.clientX-r.left)*(620/r.width);
+    const my=(e.clientY-r.top)*(360/r.height);
+    colorList.forEach((c,i)=>{
+      const bx=sx+i*(btnW+gap2),by=270;
+      if(mx>=bx&&mx<=bx+btnW&&my>=by&&my<=by+btnH){
+        if(c.hex===inkC.hex){canvas.onclick=null;winLevel("To'g'ri rang tanlandi!");}
+        else{canvas.onclick=null;failLevel(`Noto'g'ri! So'z rangi: ${inkC.name}`);}
+      }
+    });
+  };
+}
+
+// LEVEL 10: Moving target
+function levelMovingTarget(){
+  let hits=0,needed=3;let tx=310,ty=180,vx=3,vy=2,r=25;let animId;
+  function update(){
+    ctx.clearRect(0,0,620,360);
+    tx+=vx;ty+=vy;
+    if(tx-r<0||tx+r>620)vx*=-1;
+    if(ty-r<0||ty+r>360)vy*=-1;
+    vx*=1.005;vy*=1.005;
+    ctx.beginPath();ctx.arc(tx,ty,r,0,Math.PI*2);
+    const grad=ctx.createRadialGradient(tx-r/3,ty-r/3,2,tx,ty,r);
+    grad.addColorStop(0,'#ff9f1c');grad.addColorStop(1,'#ff3c6e');
+    ctx.fillStyle=grad;ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+    ctx.font='bold 14px Orbitron';ctx.fillStyle='#fff';ctx.textAlign='center';
+    ctx.fillText(needed-hits,tx,ty+3);
+    drawText(`BOSISH: ${hits}/${needed}`,310,24,'#5a5a7a',13);
+    animId=requestAnimationFrame(update);
+  }
+  update();
+  canvas.onclick=(e)=>{
+    const rc=canvas.getBoundingClientRect();
+    const mx=(e.clientX-rc.left)*(620/rc.width);
+    const my=(e.clientY-rc.top)*(360/rc.height);
+    if(Math.hypot(mx-tx,my-ty)<r){
+      hits++;if(hits>=needed){cancelAnimationFrame(animId);canvas.onclick=null;winLevel("Nishon ustasi!")}
+    }
+  };
+  keyHandler=()=>cancelAnimationFrame(animId);
+}
+
+// LEVEL 11: Memory cards
+function levelMemoryCards(){
+  const emojis=['🌟','🔥','💎','🎮','🚀','🌊','⚡','🎯'];
+  const cards=[...emojis,...emojis].sort(()=>Math.random()-.5);
+  let flipped=[],matched=[],canFlip=true;
+  const cols=4,rows=4,cw=120,ch=70,gx=16,gy=12,ox=30,oy=20;
+  function draw(){
+    ctx.clearRect(0,0,620,360);
+    cards.forEach((c,i)=>{
+      const col=i%cols,row=Math.floor(i/cols);
+      const x=ox+col*(cw+gx),y=oy+row*(ch+gy);
+      const isFlipped=flipped.includes(i)||matched.includes(i);
+      ctx.fillStyle=matched.includes(i)?'#2de8b022':isFlipped?'#7b61ff33':'#1e1e2e';
+      ctx.beginPath();ctx.roundRect(x,y,cw,ch,8);ctx.fill();
+      ctx.strokeStyle=matched.includes(i)?'#2de8b0':isFlipped?'#7b61ff':'#2e2e4e';ctx.lineWidth=2;ctx.stroke();
+      if(isFlipped){ctx.font='28px sans-serif';ctx.textAlign='center';ctx.fillText(c,x+cw/2,y+ch/2+10);}
+      else{ctx.font='bold 20px Orbitron';ctx.fillStyle='#2e2e4e';ctx.textAlign='center';ctx.fillText('?',x+cw/2,y+ch/2+7);}
+    });
+    drawText(`Topilgan juft: ${matched.length/2}/${emojis.length}`,310,338,'#5a5a7a',13);
+  }
+  draw();
+  canvas.onclick=(e)=>{
+    if(!canFlip)return;
+    const rc=canvas.getBoundingClientRect();
+    const mx=(e.clientX-rc.left)*(620/rc.width);
+    const my=(e.clientY-rc.top)*(360/rc.height);
+    cards.forEach((c,i)=>{
+      const col=i%cols,row=Math.floor(i/cols);
+      const x=ox+col*(cw+gx),y=oy+row*(ch+gy);
+      if(mx>=x&&mx<=x+cw&&my>=y&&my<=y+ch&&!flipped.includes(i)&&!matched.includes(i)){
+        flipped.push(i);draw();
+        if(flipped.length===2){
+          canFlip=false;
+          setTimeout(()=>{
+            if(cards[flipped[0]]===cards[flipped[1]]){
+              matched.push(...flipped);flipped=[];canFlip=true;draw();
+              if(matched.length===cards.length){canvas.onclick=null;winLevel("Barcha juftlar topildi!")}
+            } else{flipped=[];canFlip=true;draw();}
+          },800);
+        }
+      }
+    });
+  };
+}
+
+// LEVEL 12: Count letter
+function levelCountLetter(){
+  const texts=[
+    "Algoritm amalga oshirilgan bajariladigan aniq amallar ardabilidir.",
+    "Axborot almashish asosida amalga oshiriladigan amallar algoritm deyiladi.",
+    "Albatta axborot almashish ahamiyatli amallar asosida amalga oshiriladi.",
+  ];
+  const txt=texts[Math.floor(Math.random()*texts.length)];
+  const letter='A';
+  const count=(txt.match(/A/gi)||[]).length;
+  ctx.clearRect(0,0,620,360);
+  drawText(`"${letter}" harfi necha marta uchraydi?`,310,60,'#5a5a7a',15);
+  ctx.font='16px Rajdhani';ctx.fillStyle='#e8e8f0';ctx.textAlign='center';
+  const words=txt.split(' ');let line='',y=110;
+  words.forEach(w=>{
+    const test=line+w+' ';
+    if(ctx.measureText(test).width>560&&line){ctx.fillText(line.trim(),310,y);line=w+' ';y+=28;}
+    else line=test;
+  });
+  if(line)ctx.fillText(line.trim(),310,y);
+  makeTextInput(`"${letter}" harfi sonini yozing...`,'Tekshir',(val)=>{
+    if(parseInt(val)===count)winLevel(`To'g'ri! "${letter}" = ${count} marta`);
+    else failLevel(`Noto'g'ri. "${letter}" ${count} marta uchraydi`);
+  });
+}
+
+// LEVEL 13: Maze
+function levelMaze(){
+  const COLS=13,ROWS=9,CW=44,CH=36;
+  const ox=(620-COLS*CW)/2,oy=(360-ROWS*CH)/2;
+  // Simple fixed maze walls (0=open,1=wall)
+  const maze=[];
+  for(let r=0;r<ROWS;r++){maze.push(new Array(COLS).fill(0));}
+  // borders
+  for(let c=0;c<COLS;c++){maze[0][c]=1;maze[ROWS-1][c]=1;}
+  for(let r=0;r<ROWS;r++){maze[r][0]=1;maze[r][COLS-1]=1;}
+  // inner walls - generate simple path
+  [[2,1],[2,2],[2,3],[2,4],[4,2],[4,3],[4,4],[4,5],[4,6],[6,4],[6,5],[6,6],[6,7],[8,3],[8,4],[8,5],[3,8],[3,9],[3,10],[5,6],[5,7],[7,2],[7,3],[1,5],[1,6],[1,7]].forEach(([r,c])=>{if(r<ROWS&&c<COLS)maze[r][c]=1});
+  let px=1,py=1;const ex=COLS-2,ey=ROWS-2;
+  function draw(){
+    ctx.clearRect(0,0,620,360);
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+      const x=ox+c*CW,y=oy+r*CH;
+      ctx.fillStyle=maze[r][c]?'#2e2e4e':'#12121a';
+      ctx.fillRect(x,y,CW,CH);
+      if(!maze[r][c]){ctx.strokeStyle='#1e1e2e';ctx.lineWidth=.5;ctx.strokeRect(x,y,CW,CH);}
+    }
+    // exit
+    ctx.fillStyle='#2de8b0';ctx.fillRect(ox+ex*CW+4,oy+ey*CH+4,CW-8,CH-8);
+    ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText('🏁',ox+ex*CW+CW/2,oy+ey*CH+CH/2+5);
+    // player
+    ctx.fillStyle='#ff9f1c';ctx.beginPath();ctx.arc(ox+px*CW+CW/2,oy+py*CH+CH/2,CW/2-6,0,Math.PI*2);ctx.fill();
+    drawText('WASD yoki ↑↓←→ bilan harakatlaning',310,22,'#5a5a7a',12);
+  }
+  draw();
+  keyHandler=(e)=>{
+    let nx=px,ny=py;
+    if(e.key==='ArrowUp'||e.key==='w'||e.key==='W')ny--;
+    else if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')ny++;
+    else if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')nx--;
+    else if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')nx++;
+    if(nx>=0&&nx<COLS&&ny>=0&&ny<ROWS&&!maze[ny][nx]){px=nx;py=ny;draw();}
+    if(px===ex&&py===ey){document.removeEventListener('keydown',keyHandler);keyHandler=null;winLevel("Labirintdan chiqdingiz!")}
+    e.preventDefault();
+  };
+  document.addEventListener('keydown',keyHandler);
+}
+
+// LEVEL 14: Equation
+function levelEquation(){
+  const problems=[
+    {q:'3x + 7 = 22',ans:5},{q:'2x - 4 = 10',ans:7},{q:'5x + 3 = 28',ans:5},
+    {q:'4x - 8 = 20',ans:7},{q:'6x + 2 = 38',ans:6},{q:'x² = 49',ans:7},
+    {q:'2x + 5 = 19',ans:7},{q:'x/3 + 2 = 5',ans:9},
+  ];
+  const p=problems[Math.floor(Math.random()*problems.length)];
+  ctx.clearRect(0,0,620,360);
+  drawText('x ning qiymatini toping:',310,100,'#5a5a7a',16);
+  ctx.font='bold 52px Orbitron';ctx.fillStyle='#7b61ff';ctx.textAlign='center';
+  ctx.fillText(p.q,310,210);
+  makeTextInput('x = ?','Javob bering',(val)=>{
+    if(parseInt(val)===p.ans)winLevel(`Aqlli! x = ${p.ans}`);
+    else failLevel(`Noto'g'ri! x = ${p.ans}`);
+  });
+}
+
+// LEVEL 15: Falling letters
+function levelFallingLetters(){
+  const TARGET='E';let caught=0,needed=8,missed=0,maxMiss=5;
+  let letters=[];let animId;
+  class Letter{
+    constructor(){
+      this.char=Math.random()<.5?TARGET:String.fromCharCode(65+Math.floor(Math.random()*26));
+      this.x=30+Math.random()*560;this.y=-20;this.speed=2+Math.random()*2;
+      this.color=this.char===TARGET?'#2de8b0':'#ff3c6e';
+    }
+    update(){this.y+=this.speed}
+    draw(){ctx.font='bold 28px Orbitron';ctx.fillStyle=this.color;ctx.textAlign='center';ctx.fillText(this.char,this.x,this.y);}
+  }
+  function update(){
+    ctx.clearRect(0,0,620,360);
+    if(Math.random()<.05)letters.push(new Letter());
+    const alive=[];
+    for(const l of letters){
+      l.update();l.draw();
+      if(l.y>380){if(l.char===TARGET)missed++;alive.push(l);}
+      else alive.push(l);
+    }
+    letters=alive.filter(l=>l.y<=380);
+    drawText(`"${TARGET}" ushla: ${caught}/${needed}  |  O'tkazib yuborish: ${missed}/${maxMiss}`,310,24,'#5a5a7a',13);
+    if(missed>=maxMiss){cancelAnimationFrame(animId);canvas.onclick=null;failLevel("Ko'p o'tkazib yubordingiz!");}
+    else animId=requestAnimationFrame(update);
+  }
+  update();
+  canvas.onclick=(e)=>{
+    const rc=canvas.getBoundingClientRect();
+    const mx=(e.clientX-rc.left)*(620/rc.width);
+    const my=(e.clientY-rc.top)*(360/rc.height);
+    for(let i=letters.length-1;i>=0;i--){
+      const l=letters[i];
+      if(Math.abs(mx-l.x)<20&&Math.abs(my-l.y)<20){
+        if(l.char===TARGET){caught++;letters.splice(i,1);if(caught>=needed){cancelAnimationFrame(animId);canvas.onclick=null;winLevel("Barcha harflar ushlandi!")}}
+        else{missed++;letters.splice(i,1);if(missed>=maxMiss){cancelAnimationFrame(animId);canvas.onclick=null;failLevel("Noto'g'ri harf bosdingiz!")}}
+        break;
+      }
+    }
+  };
+  keyHandler=()=>cancelAnimationFrame(animId);
+}
+
+// LEVEL 16: Square root
+function levelSqrt(){
+  const nums=[4,9,16,25,36,49,64,81,100,121,144,169];
+  const n=nums[Math.floor(Math.random()*nums.length)];
+  ctx.clearRect(0,0,620,360);
+  drawText('Kvadrat ildizni toping:',310,100,'#5a5a7a',16);
+  ctx.font='bold 56px Orbitron';ctx.fillStyle='#00d4ff';ctx.textAlign='center';
+  ctx.fillText(`√${n} = ?`,310,210);
+  makeTextInput('Javobni yozing...','Tekshir',(val)=>{
+    if(parseInt(val)===Math.sqrt(n))winLevel(`To'g'ri! √${n} = ${Math.sqrt(n)}`);
+    else failLevel(`Noto'g'ri! √${n} = ${Math.sqrt(n)}`);
+  });
+}
+
+// LEVEL 17: Color mix
+function levelColorMix(){
+  const mixes=[
+    {a:'QIZIL',b:'KO\'K',result:'BINAFSHa',res2:'BINAFSHA'},
+    {a:'QIZIL',b:'SARIQ',result:'TO\'Q SARIQ',res2:'TO\'Q SARIQ'},
+    {a:'KO\'K',b:'SARIQ',result:'YASHIL',res2:'YASHIL'},
+    {a:'QIZIL',b:'OQISH',result:'PUSHTI',res2:'PUSHTI'},
+  ];
+  const variants=['BINAFSHA','TO\'Q SARIQ','YASHIL','PUSHTI','MOVIY','JIGARRANG'];
+  const m=mixes[Math.floor(Math.random()*mixes.length)];
+  ctx.clearRect(0,0,620,360);
+  drawText(`${m.a} + ${m.b} = ?`,310,80,'#5a5a7a',18);
+  drawText('Hosil bo\'ladigan rangni tanlang:',310,120,'#5a5a7a',14);
+  const shuffled=[m.result,...variants.filter(v=>v!==m.result).slice(0,3)].sort(()=>Math.random()-.5);
+  const colors=['#7b61ff','#00d4ff','#2de8b0','#ff9f1c'];
+  shuffled.forEach((opt,i)=>{
+    const col=i%2,row=Math.floor(i/2);
+    const x=110+col*300,y=160+row*90,w=180,h=60;
+    ctx.fillStyle=colors[i]+'44';ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();
+    ctx.strokeStyle=colors[i];ctx.lineWidth=2;ctx.stroke();
+    ctx.font='bold 14px Orbitron';ctx.fillStyle=colors[i];ctx.textAlign='center';
+    ctx.fillText(opt,x+w/2,y+h/2+5);
+  });
+  canvas.onclick=(e)=>{
+    const rc=canvas.getBoundingClientRect();
+    const mx=(e.clientX-rc.left)*(620/rc.width);
+    const my=(e.clientY-rc.top)*(360/rc.height);
+    shuffled.forEach((opt,i)=>{
+      const col=i%2,row=Math.floor(i/2);
+      const x=110+col*300,y=160+row*90,w=180,h=60;
+      if(mx>=x&&mx<=x+w&&my>=y&&my<=y+h){
+        canvas.onclick=null;
+        if(opt===m.result)winLevel(`To'g'ri! ${m.a}+${m.b}=${m.result}`);
+        else failLevel(`Noto'g'ri! To'g'ri javob: ${m.result}`);
+      }
+    });
+  };
+}
+
+// LEVEL 18: Primes between
+function levelPrimes(){
+  function isPrime(n){if(n<2)return false;for(let i=2;i<=Math.sqrt(n);i++)if(n%i===0)return false;return true;}
+  const a=Math.floor(Math.random()*20)+10;
+  const b=a+Math.floor(Math.random()*20)+10;
+  const primes=[];for(let i=a+1;i<b;i++)if(isPrime(i))primes.push(i);
+  ctx.clearRect(0,0,620,360);
+  drawText('Quyidagi ikki son orasidagi TUB SONLARNI toping:',310,80,'#5a5a7a',14);
+  ctx.font='bold 52px Orbitron';ctx.fillStyle='#ff9f1c';ctx.textAlign='center';
+  ctx.fillText(`${a} va ${b}`,310,200);
+  drawText('Tub sonlar — faqat 1 va o\'ziga bo\'linadigan sonlar',310,260,'#5a5a7a',13);
+  makeTextInput('Vergul bilan yozing (masalan: 11, 13)','Tekshir',(val)=>{
+    const entered=val.split(',').map(x=>parseInt(x.trim())).filter(x=>!isNaN(x)).sort((x,y)=>x-y);
+    const correct=[...primes].sort((x,y)=>x-y);
+    if(JSON.stringify(entered)===JSON.stringify(correct))winLevel(`Barakalla! Tub sonlar: ${correct.join(', ')}`);
+    else failLevel(`Noto'g'ri! To'g'ri javob: ${correct.length?correct.join(', '):'yo\'q'}`);
+  });
+}
+
+// LEVEL 19: Geometry
+function levelGeometry(){
+  const shapes=[
+    {type:'Turtburchak',draw:(cx,cy)=>{ctx.fillStyle='#7b61ff44';ctx.strokeStyle='#7b61ff';ctx.lineWidth=2;ctx.fillRect(cx-80,cy-50,160,100);ctx.strokeRect(cx-80,cy-50,160,100);ctx.font='13px Rajdhani';ctx.fillStyle='#7b61ff';ctx.textAlign='center';ctx.fillText('16 m',cx,cy+70);ctx.fillText('10 m',cx+90,cy);},ans:160,q:'Maydoni = uzunlik × kenglik = 16 × 10 = ?'},
+    {type:'Uchburchak',draw:(cx,cy)=>{ctx.beginPath();ctx.moveTo(cx,cy-70);ctx.lineTo(cx-70,cy+50);ctx.lineTo(cx+70,cy+50);ctx.closePath();ctx.fillStyle='#ff9f1c44';ctx.fill();ctx.strokeStyle='#ff9f1c';ctx.lineWidth=2;ctx.stroke();ctx.font='13px Rajdhani';ctx.fillStyle='#ff9f1c';ctx.textAlign='center';ctx.fillText('Asos=14 m',cx,cy+70);ctx.fillText('H=12 m',cx+80,cy);},ans:84,q:'Maydoni = (asos × balandlik) / 2 = (14 × 12) / 2 = ?'},
+    {type:'Doira',draw:(cx,cy)=>{ctx.beginPath();ctx.arc(cx,cy,70,0,Math.PI*2);ctx.fillStyle='#2de8b044';ctx.fill();ctx.strokeStyle='#2de8b0';ctx.lineWidth=2;ctx.stroke();ctx.font='13px Rajdhani';ctx.fillStyle='#2de8b0';ctx.textAlign='center';ctx.fillText('r = 7 m',cx,cy+10);},ans:154,q:'Maydoni = π × r² ≈ 3.14 × 49 ≈ ?'},
+  ];
+  const s=shapes[Math.floor(Math.random()*shapes.length)];
+  ctx.clearRect(0,0,620,360);
+  drawText(`${s.type} maydonini hisoblang (m²):`,310,40,'#5a5a7a',15);
+  drawText(s.q,310,305,'#5a5a7a',13);
+  s.draw(310,175);
+  makeTextInput('Maydonni m² da yozing...','Tekshir',(val)=>{
+    if(parseInt(val)===s.ans)winLevel(`To'g'ri! Maydon = ${s.ans} m²`);
+    else failLevel(`Noto'g'ri! To'g'ri javob: ${s.ans} m²`);
+  });
+}
+
+// LEVEL 20: Boss — mixed challenge
+function levelBoss(){
+  const stages=['math','logic','click'];let stage=0;
+  let bossHP=3,playerClicks=0;let animId;
+  // Stage 1: math
+  function doMath(){
+    document.getElementById('task-text').innerHTML='<strong>BOSS LEVEL — BOSQICH 1:</strong> Matematik muammo hal qiling!';
+    const a=Math.floor(Math.random()*15)+5,b=Math.floor(Math.random()*15)+5;
+    const ans=(a*b)+(a+b);
+    ctx.clearRect(0,0,620,360);
+    drawText('BOSS ni mag\'lub eting! 3 bosqich:',310,50,'#5a5a7a',14);
+    ctx.font='bold 40px Orbitron';ctx.fillStyle='#ff3c6e';ctx.textAlign='center';
+    ctx.fillText(`(${a}×${b}) + (${a}+${b}) = ?`,310,180);
+    makeTextInput('Javobni yozing...','HUJUM!',(val)=>{
+      if(parseInt(val)===ans){stage++;bossHP--;drawBossHP();doLogic();}
+      else failLevel(`Noto'g'ri matematik! Javob: ${ans}`);
+    });
+  }
+  function drawBossHP(){
+    ctx.clearRect(0,0,620,360);
+    for(let i=0;i<3;i++){
+      ctx.fillStyle=i<bossHP?'#ff3c6e':'#2e2e4e';
+      ctx.beginPath();ctx.arc(260+i*50,50,18,0,Math.PI*2);ctx.fill();
+    }
+    drawText('BOSS HP',310,80,'#5a5a7a',12);
+  }
+  function doLogic(){
+    document.getElementById('input-row').innerHTML='';
+    document.getElementById('task-text').innerHTML='<strong>BOSS LEVEL — BOSQICH 2:</strong> Mantiqiy savol!';
+    ctx.clearRect(0,0,620,360);
+    drawText('Agar beshta mushukda beshta shamol bo\'lsa,',310,120,'#e8e8f0',15);
+    drawText('100 ta mushukda nechta shamol bo\'ladi?',310,155,'#e8e8f0',15);
+    makeTextInput('Javob...','HUJUM!',(val)=>{
+      if(parseInt(val)===100){stage++;bossHP--;drawBossHP();doClick();}
+      else failLevel('Noto\'g\'ri! Har bir mushukda bitta shamol = 100');
+    });
+  }
+  function doClick(){
+    document.getElementById('input-row').innerHTML='';
+    document.getElementById('task-text').innerHTML='<strong>BOSS LEVEL — BOSQICH 3:</strong> BOSSni 10 marta bosing!';
+    let bossX=310,bossY=180,bossVx=4,bossVy=3,clicks=0;
+    function updateBoss(){
+      ctx.clearRect(0,0,620,360);
+      bossX+=bossVx;bossY+=bossVy;
+      if(bossX<60||bossX>560)bossVx*=-1;
+      if(bossY<60||bossY>300)bossVy*=-1;
+      bossVx*=1.01;bossVy*=1.01;
+      // boss body
+      ctx.beginPath();ctx.arc(bossX,bossY,45,0,Math.PI*2);
+      const g=ctx.createRadialGradient(bossX-15,bossY-15,5,bossX,bossY,45);
+      g.addColorStop(0,'#ff6b6b');g.addColorStop(1,'#ff3c6e');
+      ctx.fillStyle=g;ctx.fill();
+      ctx.font='32px sans-serif';ctx.textAlign='center';ctx.fillText('👾',bossX,bossY+11);
+      drawText(`${10-clicks} ta hit qoldi!`,310,340,'#ff3c6e',14);
+      for(let i=0;i<3;i++){ctx.fillStyle=i<bossHP?'#ff3c6e':'#2e2e4e';ctx.beginPath();ctx.arc(260+i*50,30,14,0,Math.PI*2);ctx.fill();}
+      animId=requestAnimationFrame(updateBoss);
+    }
+    updateBoss();
+    canvas.onclick=(e)=>{
+      const rc=canvas.getBoundingClientRect();
+      const mx=(e.clientX-rc.left)*(620/rc.width);
+      const my=(e.clientY-rc.top)*(360/rc.height);
+      if(Math.hypot(mx-bossX,my-bossY)<45){
+        clicks++;
+        if(clicks>=10){cancelAnimationFrame(animId);canvas.onclick=null;winLevel("BOSS MAG'LUB ETILDI! 🎉");}
+      }
+    };
+    keyHandler=()=>cancelAnimationFrame(animId);
+  }
+  doMath();
+}
+
+// ===================== HELPERS =====================
+function drawText(text,x,y,color,size){
+  ctx.font=`${size}px Rajdhani`;ctx.fillStyle=color;ctx.textAlign='center';ctx.fillText(text,x,y);
+}
+function makeTextInput(placeholder,btnLabel,onSubmit){
+  const row=document.getElementById('input-row');
+  row.innerHTML='';
+  const inp=document.createElement('input');
+  inp.id='text-input';inp.placeholder=placeholder;inp.className='';
+  inp.style.cssText='flex:1;max-width:300px;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:Rajdhani,sans-serif;font-size:16px;outline:none;transition:border-color .2s';
+  inp.addEventListener('focus',()=>inp.style.borderColor='var(--c4)');
+  inp.addEventListener('blur',()=>inp.style.borderColor='var(--border)');
+  const btn=document.createElement('button');
+  btn.textContent=btnLabel;btn.className='btn-action';
+  btn.onclick=()=>onSubmit(inp.value.trim());
+  inp.onkeydown=(e)=>{if(e.key==='Enter')onSubmit(inp.value.trim())};
+  row.appendChild(inp);row.appendChild(btn);
+  setTimeout(()=>inp.focus(),100);
+}
+
+// Init
+updateHUD();
+
+// ===================== PWA =====================
+let deferredPrompt=null;
+
+// Service Worker registration
+if('serviceWorker' in navigator){
+  const swCode=`
+const CACHE='cogem-v1';
+const ASSETS=['/'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting();});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim();});
+self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).catch(()=>caches.match('/'))));});
+  `;
+  const blob=new Blob([swCode],{type:'application/javascript'});
+  const swUrl=URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(()=>{});
+}
+
+// Android install prompt
+window.addEventListener('beforeinstallprompt',(e)=>{
+  e.preventDefault();deferredPrompt=e;
+  setTimeout(()=>document.getElementById('pwa-banner').classList.add('show'),2000);
+});
+
+window.addEventListener('appinstalled',()=>{
+  document.getElementById('pwa-banner').classList.remove('show');
+  showPwaToast('✓ COGEM O\'RNATILDI!');
+});
+
+function pwaMdInstall(){
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(r=>{
+    if(r.outcome==='accepted')showPwaToast('✓ O\'RNATILMOQDA...');
+    deferredPrompt=null;
+    document.getElementById('pwa-banner').classList.remove('show');
+  });
+}
+
+function pwaDismiss(){
+  document.getElementById('pwa-banner').classList.remove('show');
+  localStorage.setItem('pwa-dismissed','1');
+}
+
+// iOS detection
+function isIos(){return/iphone|ipad|ipod/i.test(navigator.userAgent)}
+function isInStandalone(){return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone}
+
+if(isIos()&&!isInStandalone()&&!localStorage.getItem('ios-hint-shown')){
+  setTimeout(()=>{
+    document.getElementById('ios-hint').style.display='block';
+    localStorage.setItem('ios-hint-shown','1');
+  },3000);
+}
+
+function showPwaToast(msg,dur=3000){
+  const t=document.getElementById('pwa-toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),dur);
+}
+</script>
+</body>
+</html>
